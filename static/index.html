@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sai PII Redaction System | Java 21</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Sticky Glass Navbar -->
+  <nav class="navbar">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div class="brand-title">Sai PII Redaction System</div>
+    </div>
+    <div class="privacy-badge">
+      <div class="status-dot"></div>
+      Sai Guard • Zero Persistence • In-Memory Java 21 Processing
+    </div>
+  </nav>
+
+  <div class="container">
+    <div class="grid-layout">
+      
+      <!-- Left Sidebar: Configuration Panel -->
+      <aside class="glass-panel">
+        <div class="panel-header">
+          <span>PII Categories</span>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Toggle filters</span>
+        </div>
+
+        <!-- Dynamic Category Switches -->
+        <div id="categoryContainer" class="category-list">
+          <!-- Populated by JavaScript -->
+        </div>
+
+        <!-- Mask Placeholder Format Selector -->
+        <div class="form-group">
+          <label class="form-label">Redaction Mask Style</label>
+          <select id="maskStyle" class="form-control" onchange="if(currentData) recalculateRedactedText(currentData);">
+            <option value="STARS" selected>⭐⭐⭐ Hide Details with Stars (*****)</option>
+            <option value="REDACTED">[REDACTED] Placeholder</option>
+            <option value="CATEGORY">[CATEGORY] (e.g. [NAME], [PHONE])</option>
+            <option value="BLACKOUT">██████ (Character Blackout)</option>
+            <option value="PARTIAL">Partial Masking (e.g. j***@d***.com)</option>
+          </select>
+        </div>
+
+        <!-- Custom Keywords Input -->
+        <div class="form-group">
+          <label class="form-label">Custom Sensitive Keywords</label>
+          <input type="text" id="customKeywords" class="form-control" placeholder="comma-separated terms">
+        </div>
+
+        <!-- Custom Regex Input -->
+        <div class="form-group">
+          <label class="form-label">Custom Regex Pattern</label>
+          <input type="text" id="customRegex" class="form-control" placeholder="e.g. PROJECT-[0-9]{4}">
+        </div>
+
+        <!-- Whitelist Terms -->
+        <div class="form-group">
+          <label class="form-label">Whitelisted Safe Terms (Ignore)</label>
+          <input type="text" id="whitelistTerms" class="form-control" placeholder="terms to preserve">
+        </div>
+      </aside>
+
+      <!-- Right Column: Input & Results Interactive Workspace -->
+      <main>
+        
+        <!-- Input Panel -->
+        <section class="glass-panel">
+          <div class="tab-group">
+            <button id="tabText" class="tab-btn active" onclick="switchInputMode('text')">📝 Direct Text Input</button>
+            <button id="tabFile" class="tab-btn" onclick="switchInputMode('file')">📄 Upload Document (.txt, .docx, .pdf)</button>
+          </div>
+
+          <!-- Text Area Input Mode -->
+          <div id="textInputSection">
+            <textarea id="rawText" class="form-control text-area" placeholder="Paste sensitive text or document contents here...
+e.g. Patient Dr. Alice Smith (DOB: 1985-04-12, SSN: 219-09-8765) contacted support at alice.smith@example.com or phone +1 (555) 234-5678 from IP 192.168.1.50 using Visa card 4532-0150-1234-5671. Home Address: 123 Main Street, Apt 4B, New York, NY 10001. IBAN: GB82WEST12345698765432."></textarea>
+          </div>
+
+          <!-- File Upload Dropzone Mode -->
+          <div id="fileUploadSection" style="display: none;">
+            <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
+              <div class="dropzone-icon">📁</div>
+              <div style="font-weight: 600; font-size: 1rem; margin-bottom: 0.25rem;">Drop document here or click to browse</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Supports .txt, .pdf, .docx, .csv, .json (Up to 10MB)</div>
+              <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(event)">
+            </div>
+            <div id="fileNameDisplay" style="margin-top: 0.75rem; font-size: 0.875rem; color: #60a5fa; font-weight: 500;"></div>
+          </div>
+
+          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
+            <button class="btn-primary" onclick="runRedaction()">🔒 Detect & Redact PII</button>
+            <button class="btn-secondary" onclick="clearInput()">🗑️ Clear</button>
+          </div>
+        </section>
+
+        <!-- Interactive Results Panel -->
+        <section id="resultsPanel" class="glass-panel result-box" style="display: none;">
+          <div class="panel-header">
+            <span>Sai Detection & Redaction Results</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Click any highlighted entity to toggle keep/redact</span>
+          </div>
+
+          <!-- Statistics Dashboard -->
+          <div class="stats-bar">
+            <div class="stat-card">
+              <div id="statTotal" class="stat-value">0</div>
+              <div class="stat-label">PII Entities Detected</div>
+            </div>
+            <div class="stat-card">
+              <div id="statRedacted" class="stat-value" style="color: #34d399;">0</div>
+              <div class="stat-label">Entities Redacted</div>
+            </div>
+            <div class="stat-card">
+              <div id="statTime" class="stat-value" style="color: #a78bfa;">0 ms</div>
+              <div class="stat-label">Processing Speed</div>
+            </div>
+          </div>
+
+          <!-- Tab Selection for Views -->
+          <div class="tab-group" style="margin-bottom: 0.75rem;">
+            <button id="viewHighlightBtn" class="tab-btn active" onclick="switchResultView('highlight')">✨ Interactive Entity View</button>
+            <button id="viewDiffBtn" class="tab-btn" onclick="switchResultView('diff')">🔍 Side-by-Side Diff View</button>
+            <button id="viewOutputBtn" class="tab-btn" onclick="switchResultView('output')">📋 Final Redacted Text</button>
+          </div>
+
+          <!-- Interactive Highlight View -->
+          <div id="highlightView" class="highlight-box"></div>
+
+          <!-- Side-by-side Diff View -->
+          <div id="diffView" class="highlight-box" style="display: none;"></div>
+
+          <!-- Final Redacted Output View -->
+          <div id="outputView" class="highlight-box" style="display: none;"></div>
+
+          <!-- Export Actions -->
+          <div class="export-btn-group">
+            <button id="copyBtn" class="btn-secondary" onclick="copyRedactedText()">📋 Copy Redacted Text</button>
+            <button class="btn-secondary" onclick="exportRedacted('txt')">📥 Download TXT</button>
+            <button class="btn-secondary" onclick="exportRedacted('json')">📥 Download JSON</button>
+            <button class="btn-secondary" onclick="exportRedacted('pdf')">📥 Download PDF Document</button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
