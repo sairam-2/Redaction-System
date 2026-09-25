@@ -18,6 +18,11 @@ public class JsonUtil {
         if (colonIdx == -1) return null;
         int startQuote = json.indexOf("\"", colonIdx + 1);
         if (startQuote == -1) return null;
+
+        // Check for null value
+        String afterColon = json.substring(colonIdx + 1, Math.min(colonIdx + 10, json.length())).trim();
+        if (afterColon.startsWith("null")) return null;
+
         StringBuilder sb = new StringBuilder();
         boolean escaped = false;
         for (int i = startQuote + 1; i < json.length(); i++) {
@@ -75,6 +80,11 @@ public class JsonUtil {
             if (sensitivity != null) {
                 config.setSensitivity(sensitivity);
             }
+
+            String customMaskChar = parseString(jsonStr, "customMaskChar");
+            if (customMaskChar != null) {
+                config.setCustomMaskChar(customMaskChar);
+            }
         } catch (Exception e) {
             System.err.println("JSON parse warning: " + e.getMessage());
         }
@@ -87,7 +97,7 @@ public class JsonUtil {
         sb.append("{");
         sb.append("\"originalText\":").append(escapeJson(result.getOriginalText())).append(",");
         sb.append("\"redactedText\":").append(escapeJson(result.getRedactedText())).append(",");
-        
+
         sb.append("\"detectedEntities\":[");
         List<PIIEntity> entities = result.getDetectedEntities();
         for (int i = 0; i < entities.size(); i++) {
@@ -112,6 +122,10 @@ public class JsonUtil {
         sb.append("\"totalRedacted\":").append(stats.get("totalRedacted")).append(",");
         sb.append("\"processingTimeMs\":").append(stats.get("processingTimeMs")).append(",");
 
+        if (stats.get("scanId") != null) {
+            sb.append("\"scanId\":\"").append(stats.get("scanId")).append("\",");
+        }
+
         sb.append("\"categoryBreakdown\":{");
         @SuppressWarnings("unchecked")
         Map<String, Integer> breakdown = (Map<String, Integer>) stats.get("categoryBreakdown");
@@ -128,6 +142,44 @@ public class JsonUtil {
 
         sb.append("}");
         return sb.toString();
+    }
+
+    /**
+     * Convert a Map to JSON string. Handles nested maps, lists, numbers, booleans, and strings.
+     */
+    @SuppressWarnings("unchecked")
+    public static String mapToJson(Map<String, ?> map) {
+        if (map == null) return "{}";
+        StringBuilder sb = new StringBuilder("{");
+        int count = 0;
+        for (Map.Entry<String, ?> entry : map.entrySet()) {
+            if (count > 0) sb.append(",");
+            sb.append(escapeJson(entry.getKey())).append(":");
+            sb.append(valueToJson(entry.getValue()));
+            count++;
+        }
+        sb.append("}");
+        return sb.toString();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static String valueToJson(Object value) {
+        if (value == null) return "null";
+        if (value instanceof String) return escapeJson((String) value);
+        if (value instanceof Number) return value.toString();
+        if (value instanceof Boolean) return value.toString();
+        if (value instanceof Map) return mapToJson((Map<String, ?>) value);
+        if (value instanceof List) {
+            List<?> list = (List<?>) value;
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < list.size(); i++) {
+                if (i > 0) sb.append(",");
+                sb.append(valueToJson(list.get(i)));
+            }
+            sb.append("]");
+            return sb.toString();
+        }
+        return escapeJson(value.toString());
     }
 
     public static String escapeJson(String s) {

@@ -6,22 +6,25 @@ import java.util.List;
 
 public class RedactionConfig {
     private List<String> categories;
-    private String maskStyle; // "STARS", "REDACTED", "CATEGORY", "BLACKOUT", "PARTIAL"
+    private String maskStyle; // "FULL_MASK", "PARTIAL_MASK", "CATEGORY_MASK", "TOKEN", "CUSTOM", legacy: "STARS", "REDACTED", "CATEGORY", "BLACKOUT", "PARTIAL"
     private List<String> customKeywords;
     private List<String> customRegexPatterns;
     private List<String> whitelistTerms;
     private String sensitivity;
+    private String customMaskChar;
 
     public RedactionConfig() {
         this.categories = new ArrayList<>(Arrays.asList(
             "NAME", "PHONE", "AADHAR", "EMAIL", "ADDRESS", "SSN",
-            "BANK_ACCOUNT", "CREDIT_CARD", "DOB", "IP_ADDRESS", "GOVT_ID", "CUSTOM"
+            "BANK_ACCOUNT", "CREDIT_CARD", "DOB", "IP_ADDRESS", "GOVT_ID",
+            "PAN", "IFSC", "URL", "CUSTOM"
         ));
-        this.maskStyle = "STARS";
+        this.maskStyle = "FULL_MASK";
         this.customKeywords = new ArrayList<>();
         this.customRegexPatterns = new ArrayList<>();
         this.whitelistTerms = new ArrayList<>();
         this.sensitivity = "medium";
+        this.customMaskChar = "*";
     }
 
     public List<String> getCategories() { return categories; }
@@ -41,4 +44,7 @@ public class RedactionConfig {
 
     public String getSensitivity() { return sensitivity; }
     public void setSensitivity(String sensitivity) { this.sensitivity = sensitivity; }
+
+    public String getCustomMaskChar() { return customMaskChar; }
+    public void setCustomMaskChar(String customMaskChar) { this.customMaskChar = customMaskChar; }
 }

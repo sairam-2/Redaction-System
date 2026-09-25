@@ -3,154 +3,790 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sai PII Redaction System | Java 21</title>
+  <title>SS PII Redaction System — Secure Personal Information Redaction</title>
+  <meta name="description" content="SS PII Redaction System — Detect, classify, and redact personally identifiable information securely. In-memory processing with zero persistence.">
   <link rel="stylesheet" href="/css/style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
-  <!-- Sticky Glass Navbar -->
-  <nav class="navbar">
-    <div class="brand">
-      <div class="brand-icon">🛡️</div>
-      <div class="brand-title">Sai PII Redaction System</div>
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">SS PII Redaction</div>
+        <div class="brand-sub">Secure Information Redaction</div>
+      </div>
     </div>
-    <div class="privacy-badge">
-      <div class="status-dot"></div>
-      Sai Guard • Zero Persistence • In-Memory Java 21 Processing
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-page="scan" onclick="navigateTo('scan', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <span>Scan & Redact</span>
+      </a>
+      <a href="#" class="nav-item" data-page="secureform" onclick="navigateTo('secureform', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Secure Form</span>
+      </a>
+      <a href="#" class="nav-item" data-page="webform" onclick="navigateTo('webform', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <span>Web Form Protection</span>
+      </a>
+      <a href="#" class="nav-item" data-page="history" onclick="navigateTo('history', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Scan History</span>
+      </a>
+      <a href="#" class="nav-item" data-page="reports" onclick="navigateTo('reports', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+        <span>Security Reports</span>
+      </a>
+      <a href="#" class="nav-item" data-page="settings" onclick="navigateTo('settings', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </a>
+      <a href="#" class="nav-item" data-page="about" onclick="navigateTo('about', event)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span>About</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="zero-persist-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span>Zero Persistence Mode</span>
+      </div>
     </div>
-  </nav>
+  </aside>
 
-  <div class="container">
-    <div class="grid-layout">
-      
-      <!-- Left Sidebar: Configuration Panel -->
-      <aside class="glass-panel">
-        <div class="panel-header">
-          <span>PII Categories</span>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">Toggle filters</span>
+  <!-- Sidebar Overlay (mobile) -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- Main Content Area -->
+  <main class="main-content" id="mainContent">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="protection-status" id="protectionStatus">
+          <div class="status-dot active"></div>
+          <span>In-Memory Processing</span>
         </div>
+      </div>
+    </header>
 
-        <!-- Dynamic Category Switches -->
-        <div id="categoryContainer" class="category-list">
-          <!-- Populated by JavaScript -->
-        </div>
+    <!-- Page Content Container -->
+    <div class="page-container">
 
-        <!-- Mask Placeholder Format Selector -->
-        <div class="form-group">
-          <label class="form-label">Redaction Mask Style</label>
-          <select id="maskStyle" class="form-control" onchange="if(currentData) recalculateRedactedText(currentData);">
-            <option value="STARS" selected>⭐⭐⭐ Hide Details with Stars (*****)</option>
-            <option value="REDACTED">[REDACTED] Placeholder</option>
-            <option value="CATEGORY">[CATEGORY] (e.g. [NAME], [PHONE])</option>
-            <option value="BLACKOUT">██████ (Character Blackout)</option>
-            <option value="PARTIAL">Partial Masking (e.g. j***@d***.com)</option>
-          </select>
-        </div>
-
-        <!-- Custom Keywords Input -->
-        <div class="form-group">
-          <label class="form-label">Custom Sensitive Keywords</label>
-          <input type="text" id="customKeywords" class="form-control" placeholder="comma-separated terms">
-        </div>
-
-        <!-- Custom Regex Input -->
-        <div class="form-group">
-          <label class="form-label">Custom Regex Pattern</label>
-          <input type="text" id="customRegex" class="form-control" placeholder="e.g. PROJECT-[0-9]{4}">
-        </div>
-
-        <!-- Whitelist Terms -->
-        <div class="form-group">
-          <label class="form-label">Whitelisted Safe Terms (Ignore)</label>
-          <input type="text" id="whitelistTerms" class="form-control" placeholder="terms to preserve">
-        </div>
-      </aside>
-
-      <!-- Right Column: Input & Results Interactive Workspace -->
-      <main>
-        
-        <!-- Input Panel -->
-        <section class="glass-panel">
-          <div class="tab-group">
-            <button id="tabText" class="tab-btn active" onclick="switchInputMode('text')">📝 Direct Text Input</button>
-            <button id="tabFile" class="tab-btn" onclick="switchInputMode('file')">📄 Upload Document (.txt, .docx, .pdf)</button>
-          </div>
-
-          <!-- Text Area Input Mode -->
-          <div id="textInputSection">
-            <textarea id="rawText" class="form-control text-area" placeholder="Paste sensitive text or document contents here...
-e.g. Patient Dr. Alice Smith (DOB: 1985-04-12, SSN: 219-09-8765) contacted support at alice.smith@example.com or phone +1 (555) 234-5678 from IP 192.168.1.50 using Visa card 4532-0150-1234-5671. Home Address: 123 Main Street, Apt 4B, New York, NY 10001. IBAN: GB82WEST12345698765432."></textarea>
-          </div>
-
-          <!-- File Upload Dropzone Mode -->
-          <div id="fileUploadSection" style="display: none;">
-            <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
-              <div class="dropzone-icon">📁</div>
-              <div style="font-weight: 600; font-size: 1rem; margin-bottom: 0.25rem;">Drop document here or click to browse</div>
-              <div style="font-size: 0.8rem; color: var(--text-muted);">Supports .txt, .pdf, .docx, .csv, .json (Up to 10MB)</div>
-              <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(event)">
+      <!-- ═══════════════════ DASHBOARD PAGE ═══════════════════ -->
+      <section class="page active" id="page-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
             </div>
-            <div id="fileNameDisplay" style="margin-top: 0.75rem; font-size: 0.875rem; color: #60a5fa; font-weight: 500;"></div>
-          </div>
-
-          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
-            <button class="btn-primary" onclick="runRedaction()">🔒 Detect & Redact PII</button>
-            <button class="btn-secondary" onclick="clearInput()">🗑️ Clear</button>
-          </div>
-        </section>
-
-        <!-- Interactive Results Panel -->
-        <section id="resultsPanel" class="glass-panel result-box" style="display: none;">
-          <div class="panel-header">
-            <span>Sai Detection & Redaction Results</span>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Click any highlighted entity to toggle keep/redact</span>
-          </div>
-
-          <!-- Statistics Dashboard -->
-          <div class="stats-bar">
-            <div class="stat-card">
-              <div id="statTotal" class="stat-value">0</div>
-              <div class="stat-label">PII Entities Detected</div>
+            <div class="stat-info">
+              <div class="stat-value" id="dashTotalScans">0</div>
+              <div class="stat-label">Total Scans</div>
             </div>
-            <div class="stat-card">
-              <div id="statRedacted" class="stat-value" style="color: #34d399;">0</div>
-              <div class="stat-label">Entities Redacted</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </div>
-            <div class="stat-card">
-              <div id="statTime" class="stat-value" style="color: #a78bfa;">0 ms</div>
-              <div class="stat-label">Processing Speed</div>
+            <div class="stat-info">
+              <div class="stat-value" id="dashPIIDetected">0</div>
+              <div class="stat-label">PII Detected</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="dashPIIRedacted">0</div>
+              <div class="stat-label">PII Redacted</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="dashFormsProtected">0</div>
+              <div class="stat-label">Forms Protected</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header">
+              <h3>Recent Scan Activity</h3>
+            </div>
+            <div class="card-body" id="recentActivity">
+              <div class="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                <p>No scans performed yet. Start scanning to see activity here.</p>
+              </div>
             </div>
           </div>
 
-          <!-- Tab Selection for Views -->
-          <div class="tab-group" style="margin-bottom: 0.75rem;">
-            <button id="viewHighlightBtn" class="tab-btn active" onclick="switchResultView('highlight')">✨ Interactive Entity View</button>
-            <button id="viewDiffBtn" class="tab-btn" onclick="switchResultView('diff')">🔍 Side-by-Side Diff View</button>
-            <button id="viewOutputBtn" class="tab-btn" onclick="switchResultView('output')">📋 Final Redacted Text</button>
+          <div class="card">
+            <div class="card-header">
+              <h3>PII Category Distribution</h3>
+            </div>
+            <div class="card-body" id="categoryChart">
+              <div class="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+                <p>No data available yet.</p>
+              </div>
+            </div>
           </div>
 
-          <!-- Interactive Highlight View -->
-          <div id="highlightView" class="highlight-box"></div>
-
-          <!-- Side-by-side Diff View -->
-          <div id="diffView" class="highlight-box" style="display: none;"></div>
-
-          <!-- Final Redacted Output View -->
-          <div id="outputView" class="highlight-box" style="display: none;"></div>
-
-          <!-- Export Actions -->
-          <div class="export-btn-group">
-            <button id="copyBtn" class="btn-secondary" onclick="copyRedactedText()">📋 Copy Redacted Text</button>
-            <button class="btn-secondary" onclick="exportRedacted('txt')">📥 Download TXT</button>
-            <button class="btn-secondary" onclick="exportRedacted('json')">📥 Download JSON</button>
-            <button class="btn-secondary" onclick="exportRedacted('pdf')">📥 Download PDF Document</button>
+          <div class="card full-width">
+            <div class="card-header">
+              <h3>Protection Status</h3>
+              <span class="badge badge-green">System Active</span>
+            </div>
+            <div class="card-body">
+              <div class="protection-overview">
+                <div class="protect-item">
+                  <div class="protect-icon">🔒</div>
+                  <div>
+                    <div class="protect-title">Zero Persistence Mode</div>
+                    <div class="protect-desc">No raw PII is stored in memory or logs after processing</div>
+                  </div>
+                  <span class="badge badge-green">Active</span>
+                </div>
+                <div class="protect-item">
+                  <div class="protect-icon">🛡️</div>
+                  <div>
+                    <div class="protect-title">In-Memory Processing</div>
+                    <div class="protect-desc">All PII detection and redaction occurs in volatile memory only</div>
+                  </div>
+                  <span class="badge badge-green">Active</span>
+                </div>
+                <div class="protect-item">
+                  <div class="protect-icon">🔐</div>
+                  <div>
+                    <div class="protect-title">Protected Submission</div>
+                    <div class="protect-desc">Only redacted data is passed to submission/storage layers</div>
+                  </div>
+                  <span class="badge badge-green">Active</span>
+                </div>
+              </div>
+            </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-      </main>
+      <!-- ═══════════════════ SCAN & REDACT PAGE ═══════════════════ -->
+      <section class="page" id="page-scan">
+        <div class="scan-layout">
+          <!-- Config sidebar -->
+          <div class="scan-config">
+            <div class="card">
+              <div class="card-header"><h3>Detection Settings</h3></div>
+              <div class="card-body">
+                <div class="form-group">
+                  <label class="form-label">Redaction Mode</label>
+                  <select id="scanMaskStyle" class="form-select">
+                    <option value="FULL_MASK">Full Mask (************)</option>
+                    <option value="PARTIAL_MASK">Partial Mask (******3210)</option>
+                    <option value="CATEGORY_MASK">Category Mask ([PHONE REDACTED])</option>
+                    <option value="TOKEN">Token Replacement ([PII_001])</option>
+                    <option value="CUSTOM">Custom Mask</option>
+                  </select>
+                </div>
+                <div class="form-group" id="customMaskGroup" style="display:none">
+                  <label class="form-label">Custom Mask Character</label>
+                  <input type="text" id="scanCustomChar" class="form-input" maxlength="1" placeholder="#" value="*">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PII Categories</label>
+                  <div id="scanCategories" class="category-toggles"></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Custom Keywords</label>
+                  <input type="text" id="scanKeywords" class="form-input" placeholder="comma-separated terms">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Custom Regex</label>
+                  <input type="text" id="scanRegex" class="form-input" placeholder="e.g. PROJECT-[0-9]{4}">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Whitelisted Terms</label>
+                  <input type="text" id="scanWhitelist" class="form-input" placeholder="terms to preserve">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main scan area -->
+          <div class="scan-main">
+            <div class="card">
+              <div class="card-header">
+                <h3>Input Data</h3>
+                <div class="tab-group">
+                  <button class="tab-btn active" onclick="switchScanMode('text', this)">Text Input</button>
+                  <button class="tab-btn" onclick="switchScanMode('file', this)">Upload File</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div id="scanTextSection">
+                  <textarea id="scanText" class="form-textarea" placeholder="Paste or type text containing personal information here...
+
+Example:
+Name: Arun Kumar
+Phone: 9876543210
+Email: arun@example.com
+Aadhaar: 1234 5678 9012
+PAN: ABCDE1234F
+Address: 123 Demo Street, Bengaluru"></textarea>
+                </div>
+                <div id="scanFileSection" style="display:none">
+                  <div class="dropzone" id="scanDropzone" onclick="document.getElementById('scanFileInput').click()">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <p class="drop-text">Drop document here or click to browse</p>
+                    <p class="drop-sub">Supports .txt, .pdf, .docx, .csv, .json</p>
+                    <input type="file" id="scanFileInput" style="display:none" onchange="handleScanFile(event)">
+                  </div>
+                  <div id="scanFileName" class="file-name-display"></div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-primary" onclick="runScanRedact()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                    Scan PII
+                  </button>
+                  <button class="btn btn-secondary" onclick="protectScanData()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Protect Data
+                  </button>
+                  <button class="btn btn-ghost" onclick="clearScan()">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Results -->
+            <div id="scanResults" style="display:none">
+              <!-- Stats Row -->
+              <div class="result-stats-row" id="scanStatsRow"></div>
+
+              <!-- Risk Analysis -->
+              <div class="card" id="scanRiskCard" style="display:none">
+                <div class="card-header"><h3>Risk Analysis</h3></div>
+                <div class="card-body" id="scanRiskBody"></div>
+              </div>
+
+              <!-- Detected PII Table -->
+              <div class="card">
+                <div class="card-header"><h3>Detected PII</h3></div>
+                <div class="card-body">
+                  <div class="table-wrapper">
+                    <table class="data-table" id="scanTable">
+                      <thead>
+                        <tr>
+                          <th>Category</th>
+                          <th>Detected Value</th>
+                          <th>Confidence</th>
+                          <th>Risk</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scanTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Side by side comparison -->
+              <div class="comparison-grid">
+                <div class="card">
+                  <div class="card-header"><h3>Original Data</h3></div>
+                  <div class="card-body"><pre class="data-display" id="scanOriginal"></pre></div>
+                </div>
+                <div class="card">
+                  <div class="card-header">
+                    <h3>Protected Data</h3>
+                    <span class="badge badge-green">Safe</span>
+                  </div>
+                  <div class="card-body"><pre class="data-display protected" id="scanProtected"></pre></div>
+                </div>
+              </div>
+
+              <!-- Export -->
+              <div class="btn-row">
+                <button class="btn btn-secondary" onclick="copyScanResult()">📋 Copy Protected Text</button>
+                <button class="btn btn-secondary" onclick="exportResult('txt')">📥 Download TXT</button>
+                <button class="btn btn-secondary" onclick="exportResult('json')">📥 Download JSON</button>
+                <button class="btn btn-secondary" onclick="exportResult('pdf')">📥 Download PDF</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ SECURE FORM PAGE ═══════════════════ -->
+      <section class="page" id="page-secureform">
+        <div class="form-page-layout">
+          <div class="card">
+            <div class="card-header">
+              <h3>Biodata / Application Form</h3>
+              <div class="privacy-active-badge" id="formPrivacyBadge">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Privacy Protection Active
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="form-status-bar" id="formStatusBar">
+                <div class="status-indicator waiting">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <span>Enter data and click "Scan & Protect" to begin PII detection</span>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label class="form-label">Full Name</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formFullName" class="form-input" placeholder="e.g. Arun Kumar">
+                    <span class="pii-indicator" data-field="formFullName"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Date of Birth</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formDOB" class="form-input" placeholder="e.g. 1995-08-15">
+                    <span class="pii-indicator" data-field="formDOB"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Gender</label>
+                  <select id="formGender" class="form-select">
+                    <option value="">Select</option>
+                    <option>Male</option>
+                    <option>Female</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Phone Number</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formPhone" class="form-input" placeholder="e.g. 9876543210">
+                    <span class="pii-indicator" data-field="formPhone"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Alternate Phone</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formAltPhone" class="form-input" placeholder="e.g. 9123456780">
+                    <span class="pii-indicator" data-field="formAltPhone"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email</label>
+                  <div class="input-wrap">
+                    <input type="email" id="formEmail" class="form-input" placeholder="e.g. arun@example.com">
+                    <span class="pii-indicator" data-field="formEmail"></span>
+                  </div>
+                </div>
+                <div class="form-group full-width">
+                  <label class="form-label">Address</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formAddress" class="form-input" placeholder="e.g. 123 Demo Street, Bengaluru">
+                    <span class="pii-indicator" data-field="formAddress"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">City</label>
+                  <input type="text" id="formCity" class="form-input" placeholder="e.g. Bengaluru">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">State</label>
+                  <input type="text" id="formState" class="form-input" placeholder="e.g. Karnataka">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pincode</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formPincode" class="form-input" placeholder="e.g. 560001">
+                    <span class="pii-indicator" data-field="formPincode"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Aadhaar Number</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formAadhaar" class="form-input" placeholder="e.g. 1234 5678 9012">
+                    <span class="pii-indicator" data-field="formAadhaar"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">PAN Number</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formPAN" class="form-input" placeholder="e.g. ABCDE1234F">
+                    <span class="pii-indicator" data-field="formPAN"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Bank Account Number</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formBankAcc" class="form-input" placeholder="e.g. 12345678901234">
+                    <span class="pii-indicator" data-field="formBankAcc"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">IFSC Code</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formIFSC" class="form-input" placeholder="e.g. SBIN0001234">
+                    <span class="pii-indicator" data-field="formIFSC"></span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Emergency Contact</label>
+                  <div class="input-wrap">
+                    <input type="text" id="formEmergency" class="form-input" placeholder="e.g. 9988776655">
+                    <span class="pii-indicator" data-field="formEmergency"></span>
+                  </div>
+                </div>
+                <div class="form-group full-width">
+                  <label class="form-label">Resume / Bio-data Text</label>
+                  <textarea id="formResume" class="form-textarea small" placeholder="Paste resume or bio-data content here..."></textarea>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Redaction Mode</label>
+                <select id="formMaskStyle" class="form-select">
+                  <option value="FULL_MASK">Full Mask (************)</option>
+                  <option value="PARTIAL_MASK">Partial Mask (******3210)</option>
+                  <option value="CATEGORY_MASK">Category Mask ([PHONE REDACTED])</option>
+                  <option value="TOKEN">Token Replacement ([PII_001])</option>
+                </select>
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-primary" onclick="scanAndProtectForm()">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Scan & Protect
+                </button>
+                <button class="btn btn-secondary" onclick="loadFormDemo()">Load Demo Data</button>
+                <button class="btn btn-ghost" onclick="clearForm()">Clear Form</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Form Protection Results -->
+          <div id="formResults" style="display:none">
+            <div class="card">
+              <div class="card-header">
+                <h3>Protection Report</h3>
+                <span class="badge" id="formResultBadge">Processing...</span>
+              </div>
+              <div class="card-body" id="formResultBody"></div>
+            </div>
+
+            <div class="card" id="formProtectedCard" style="display:none">
+              <div class="card-header">
+                <h3>Protected Data Ready</h3>
+                <span class="badge badge-green">Safe to Submit</span>
+              </div>
+              <div class="card-body">
+                <div id="formProtectedFields"></div>
+                <div class="btn-row" style="margin-top:1.5rem">
+                  <button class="btn btn-primary" onclick="submitProtectedForm()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                    Submit Protected Data
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="formSubmissionResult" style="display:none">
+              <div class="card-header">
+                <h3>Submission Confirmation</h3>
+              </div>
+              <div class="card-body" id="formSubmissionBody"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ WEB FORM PROTECTION PAGE ═══════════════════ -->
+      <section class="page" id="page-webform">
+        <div class="webform-layout">
+          <div class="card">
+            <div class="card-header">
+              <h3>Web Form Protection — Demo</h3>
+              <span class="badge badge-blue">Internal Demo</span>
+            </div>
+            <div class="card-body">
+              <div class="info-banner">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <div>
+                  <strong>How Web Form Protection Works</strong>
+                  <p>This demonstrates how PII is intercepted and protected BEFORE a web form submits data. The form below simulates a third-party website. When you click "Submit with Protection", the PII Redaction Engine intercepts the data, detects and redacts PII, and only the protected data proceeds.</p>
+                </div>
+              </div>
+
+              <div class="webform-flow">
+                <div class="flow-step">
+                  <div class="flow-num">1</div>
+                  <div class="flow-label">User Enters Data</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                  <div class="flow-num">2</div>
+                  <div class="flow-label">PII Detection</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                  <div class="flow-num">3</div>
+                  <div class="flow-label">Risk Analysis</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step">
+                  <div class="flow-num">4</div>
+                  <div class="flow-label">Redaction</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-step active">
+                  <div class="flow-num">5</div>
+                  <div class="flow-label">Safe Submission</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="webform-demo-split">
+            <div class="card">
+              <div class="card-header">
+                <h3>Demo Web Form</h3>
+                <span class="badge badge-orange">Simulated Third-Party Site</span>
+              </div>
+              <div class="card-body demo-form-container">
+                <div class="demo-site-header">
+                  <span>🌐 demo-application-portal.example.com</span>
+                </div>
+                <div class="demo-form-grid">
+                  <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input type="text" id="webName" class="form-input" placeholder="Your full name">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" id="webEmail" class="form-input" placeholder="your@email.com">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" id="webPhone" class="form-input" placeholder="Phone number">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Date of Birth</label>
+                    <input type="text" id="webDOB" class="form-input" placeholder="YYYY-MM-DD">
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="form-label">Address</label>
+                    <input type="text" id="webAddress" class="form-input" placeholder="Full address">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Aadhaar</label>
+                    <input type="text" id="webAadhaar" class="form-input" placeholder="12-digit Aadhaar">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">PAN</label>
+                    <input type="text" id="webPAN" class="form-input" placeholder="PAN number">
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="form-label">Bio / Notes</label>
+                    <textarea id="webBio" class="form-textarea small" placeholder="Additional information..."></textarea>
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-primary" onclick="protectWebForm()">🛡️ Submit with Protection</button>
+                  <button class="btn btn-secondary" onclick="loadWebFormDemo()">Load Demo Data</button>
+                  <button class="btn btn-ghost" onclick="clearWebForm()">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="webFormResultCard" style="display:none">
+              <div class="card-header">
+                <h3>Protection Result</h3>
+                <span class="badge" id="webFormBadge">Processing</span>
+              </div>
+              <div class="card-body" id="webFormResultBody"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ SCAN HISTORY PAGE ═══════════════════ -->
+      <section class="page" id="page-history">
+        <div class="card">
+          <div class="card-header">
+            <h3>Scan History</h3>
+            <button class="btn btn-ghost btn-sm" onclick="refreshHistory()">Refresh</button>
+          </div>
+          <div class="card-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="historyTable">
+                <thead>
+                  <tr>
+                    <th>Scan ID</th>
+                    <th>Type</th>
+                    <th>PII Detected</th>
+                    <th>PII Redacted</th>
+                    <th>Risk</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="7" class="empty-cell">No scan history available</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ SECURITY REPORTS PAGE ═══════════════════ -->
+      <section class="page" id="page-reports">
+        <div class="card">
+          <div class="card-header">
+            <h3>Generate Security Report</h3>
+          </div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Text to Analyze</label>
+              <textarea id="reportText" class="form-textarea" placeholder="Enter or paste text to generate a security report..."></textarea>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="generateReport()">Generate Report</button>
+              <button class="btn btn-secondary" onclick="loadReportDemo()">Load Demo</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="reportResultCard" style="display:none">
+          <div class="card-header">
+            <h3>PII Security Report</h3>
+          </div>
+          <div class="card-body" id="reportResultBody"></div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ SETTINGS PAGE ═══════════════════ -->
+      <section class="page" id="page-settings">
+        <div class="card">
+          <div class="card-header"><h3>Detection Settings</h3></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">Default Redaction Mode</label>
+              <select id="settingsMaskStyle" class="form-select">
+                <option value="FULL_MASK">Full Mask (************)</option>
+                <option value="PARTIAL_MASK">Partial Mask (******3210)</option>
+                <option value="CATEGORY_MASK">Category Mask ([PHONE REDACTED])</option>
+                <option value="TOKEN">Token Replacement ([PII_001])</option>
+                <option value="CUSTOM">Custom Mask</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Enabled PII Categories</label>
+              <div id="settingsCategories" class="category-toggles"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Detection Sensitivity</label>
+              <select id="settingsSensitivity" class="form-select">
+                <option value="low">Low — Detect only high-confidence PII</option>
+                <option value="medium" selected>Medium — Balanced detection</option>
+                <option value="high">High — Aggressive detection</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Security</h3></div>
+          <div class="card-body">
+            <div class="protection-overview">
+              <div class="protect-item">
+                <div class="protect-icon">🔒</div>
+                <div>
+                  <div class="protect-title">Zero Persistence Mode</div>
+                  <div class="protect-desc">Raw PII is never written to disk or logs</div>
+                </div>
+                <span class="badge badge-green">Enforced</span>
+              </div>
+              <div class="protect-item">
+                <div class="protect-icon">📋</div>
+                <div>
+                  <div class="protect-title">Privacy-Safe Logging</div>
+                  <div class="protect-desc">Logs contain PII TYPE and STATUS only — never raw values</div>
+                </div>
+                <span class="badge badge-green">Enforced</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══════════════════ ABOUT PAGE ═══════════════════ -->
+      <section class="page" id="page-about">
+        <div class="card">
+          <div class="card-header"><h3>About SS PII Redaction System</h3></div>
+          <div class="card-body">
+            <div class="about-content">
+              <p class="about-lead">SS PII Redaction System — a professional-grade PII Protection and Redaction platform built with Java 21. Detects, classifies, and redacts personally identifiable information <strong>before</strong> it is submitted, stored, or processed.</p>
+
+              <h4>Core Principle</h4>
+              <p><em>"Detect First, Protect Before Processing."</em></p>
+
+              <h4>Supported PII Categories</h4>
+              <div class="about-categories" id="aboutCategories"></div>
+
+              <h4>Architecture</h4>
+              <div class="about-arch">
+                <div class="arch-flow">
+                  <span class="arch-step">Form / Web Data</span>
+                  <span class="arch-arrow">→</span>
+                  <span class="arch-step">PII Detection</span>
+                  <span class="arch-arrow">→</span>
+                  <span class="arch-step">Classification</span>
+                  <span class="arch-arrow">→</span>
+                  <span class="arch-step">Risk Analysis</span>
+                  <span class="arch-arrow">→</span>
+                  <span class="arch-step">Redaction</span>
+                  <span class="arch-arrow">→</span>
+                  <span class="arch-step highlight">Protected Submission</span>
+                </div>
+              </div>
+
+              <h4>Technology</h4>
+              <ul>
+                <li>Java 21 with Virtual Threads</li>
+                <li>Zero-dependency — no external libraries</li>
+                <li>In-memory processing with zero persistence</li>
+                <li>Regex-based detection with validation and checksums</li>
+                <li>Confidence scoring system (HIGH / MEDIUM / LOW)</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </div>
-  </div>
+  </main>
 
   <script src="/js/app.js"></script>
 </body>

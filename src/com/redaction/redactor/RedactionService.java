@@ -4,10 +4,13 @@ import com.redaction.detector.PIIDetectorEngine;
 import com.redaction.model.PIIEntity;
 import com.redaction.model.RedactionConfig;
 import com.redaction.model.RedactionResult;
+import com.redaction.model.ScanHistory;
 
 import java.util.*;
 
 public class RedactionService {
+
+    private static int tokenCounter = 0;
 
     public static RedactionResult process(String text, RedactionConfig config) {
         long startTime = System.currentTimeMillis();
@@ -29,7 +32,7 @@ public class RedactionService {
         for (PIIEntity entity : activeEntities) {
             redacted.append(text, lastIdx, entity.getStart());
 
-            String mask = getMask(entity, config.getMaskStyle());
+            String mask = getMask(entity, config);
             redacted.append(mask);
 
             lastIdx = entity.getEnd();
@@ -50,69 +53,67 @@ public class RedactionService {
         return new RedactionResult(text, redacted.toString(), detected, stats);
     }
 
-    private static String getMask(PIIEntity entity, String maskStyle) {
-        if ("CATEGORY".equalsIgnoreCase(maskStyle)) {
-            return "[" + entity.getCategory() + "]";
-        } else if ("BLACKOUT".equalsIgnoreCase(maskStyle)) {
-            int len = Math.max(4, entity.getText().length());
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < len; i++) sb.append("█");
-            return sb.toString();
-        } else if ("PARTIAL".equalsIgnoreCase(maskStyle)) {
-            return getPartialMask(entity.getText(), entity.getCategory());
-        } else if ("REDACTED".equalsIgnoreCase(maskStyle)) {
-            return "[REDACTED]";
-        } else {
-            // Default & STARS mode: Hide details with stars (*), keeping last 4 digits visible for numbers/Aadhaar/phones
-            String cat = entity.getCategory();
-            if ("PHONE".equalsIgnoreCase(cat) || "AADHAR".equalsIgnoreCase(cat) || "SSN".equalsIgnoreCase(cat) || "CREDIT_CARD".equalsIgnoreCase(cat) || "BANK_ACCOUNT".equalsIgnoreCase(cat) || "GOVT_ID".equalsIgnoreCase(cat)) {
-                return getNumberStarMask(entity.getText());
-            }
-            return getStarMask(entity.getText());
-        }
+    /**
+     * Process text and record in scan history.
+     */
+    public static RedactionResult processAndRecord(String text, RedactionConfig config, String scanType) {
+        String scanId = ScanHistory.nextScanId();
+        long startTime = System.currentTimeMillis();
+
+        RedactionResult result = process(text, config);
+
+        long processingTime = System.currentTimeMillis() - startTime;
+
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> breakdown = (Map<String, Integer>) result.getStats().get("categoryBreakdown");
+
+        int totalDetected = (int) result.getStats().getOrDefault("totalDetected", 0);
+        int totalRedacted = (int) result.getStats().getOrDefault("totalRedacted", 0);
+
+        String riskLevel = totalDetected == 0 ? "NONE" :
+                           totalDetected >= 5 ? "HIGH" :
+                           totalDetected >= 2 ? "MEDIUM" : "LOW";
+
+        String status = totalDetected == totalRedacted && totalDetected > 0 ? "PROTECTED" :
+                        totalDetected == 0 ? "CLEAN" : "PARTIAL";
+
+        ScanHistory.addRecord(new ScanHistory.ScanRecord(
+            scanId, scanType, totalDetected, totalRedacted,
+            riskLevel, status, breakdown, processingTime
+        ));
+
+        result.getStats().put("scanId", scanId);
+        return result;
     }
 
-    private static String getStarMask(String text) {
+    private static String getMask(PIIEntity entity, RedactionConfig config) {
+        String maskStyle = config.getMaskStyle();
+        if (maskStyle == null) maskStyle = "FULL_MASK";
+
+        return switch (maskStyle.toUpperCase()) {
+            case "PARTIAL_MASK", "PARTIAL", "STARS" -> getPartialMask(entity.getText(), entity.getCategory());
+            case "CATEGORY_MASK", "CATEGORY" -> "[" + entity.getCategory() + " REDACTED]";
+            case "TOKEN" -> getTokenReplacement();
+            case "CUSTOM" -> getCustomMask(entity.getText(), config.getCustomMaskChar());
+            case "BLACKOUT" -> "█".repeat(Math.max(4, entity.getText().length()));
+            case "REDACTED" -> "[REDACTED]";
+            default -> getFullMask(entity.getText()); // FULL_MASK and default
+        };
+    }
+
+    /**
+     * Full mask: Replace every character with asterisks.
+     */
+    private static String getFullMask(String text) {
         if (text == null || text.isEmpty()) return "***";
-        StringBuilder sb = new StringBuilder();
-        for (char c : text.toCharArray()) {
-            if (Character.isLetterOrDigit(c)) {
-                sb.append('*');
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
+        return "*".repeat(text.length());
     }
 
-    private static String getNumberStarMask(String text) {
-        if (text == null || text.isEmpty()) return "****";
-        String digitsOnly = text.replaceAll("\\D", "");
-        if (digitsOnly.length() <= 4) {
-            return text.replaceAll("[0-9]", "*");
-        }
-
-        int digitsToMask = digitsOnly.length() - 4;
-        int maskedCount = 0;
-
-        StringBuilder sb = new StringBuilder();
-        for (char c : text.toCharArray()) {
-            if (Character.isDigit(c)) {
-                if (maskedCount < digitsToMask) {
-                    sb.append('*');
-                    maskedCount++;
-                } else {
-                    sb.append(c);
-                }
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
+    /**
+     * Partial mask: Show last 4 digits for numbers, first/last for text.
+     */
     private static String getPartialMask(String text, String category) {
-        if (text.length() <= 3) return "***";
+        if (text == null || text.length() <= 3) return "***";
 
         if ("EMAIL".equalsIgnoreCase(category) && text.contains("@")) {
             String[] parts = text.split("@");
@@ -123,6 +124,45 @@ public class RedactionService {
             return maskedUser + "@" + maskedDomain;
         }
 
-        return getNumberStarMask(text);
+        // For numeric types, show last 4 digits
+        String digits = text.replaceAll("\\D", "");
+        if (digits.length() >= 4 && isNumericCategory(category)) {
+            return "*".repeat(text.length() - 4) + text.substring(text.length() - 4);
+        }
+
+        // For text, show first and last char
+        if (text.length() > 2) {
+            return text.charAt(0) + "*".repeat(text.length() - 2) + text.charAt(text.length() - 1);
+        }
+        return "*".repeat(text.length());
+    }
+
+    /**
+     * Token replacement: Replace with sequential token.
+     */
+    private static synchronized String getTokenReplacement() {
+        tokenCounter++;
+        return String.format("[PII_%03d]", tokenCounter);
+    }
+
+    /**
+     * Custom mask using user-specified character.
+     */
+    private static String getCustomMask(String text, String maskChar) {
+        if (maskChar == null || maskChar.isEmpty()) maskChar = "*";
+        String ch = maskChar.substring(0, 1);
+        return ch.repeat(Math.max(4, text != null ? text.length() : 4));
+    }
+
+    /**
+     * Reset token counter (useful between sessions).
+     */
+    public static synchronized void resetTokenCounter() {
+        tokenCounter = 0;
+    }
+
+    private static boolean isNumericCategory(String category) {
+        return Set.of("PHONE", "AADHAR", "SSN", "CREDIT_CARD", "BANK_ACCOUNT",
+                       "GOVT_ID", "PAN", "IFSC", "PINCODE").contains(category);
     }
 }

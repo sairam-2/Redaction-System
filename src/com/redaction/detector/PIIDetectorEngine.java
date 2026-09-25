@@ -9,7 +9,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PIIDetectorEngine {
-    private static final Map<String, PIIRule> RULE_REGISTRY = new HashMap<>();
+    private static final Map<String, PIIRule> RULE_REGISTRY = new LinkedHashMap<>();
 
     static {
         registerRule(new RuleImplementations.EmailRule());
@@ -23,6 +23,10 @@ public class PIIDetectorEngine {
         registerRule(new RuleImplementations.GovtIDRule());
         registerRule(new RuleImplementations.AddressRule());
         registerRule(new RuleImplementations.NameRule());
+        // New rules
+        registerRule(new PANRule());
+        registerRule(new IFSCRule());
+        registerRule(new URLRule());
     }
 
     private static void registerRule(PIIRule rule) {

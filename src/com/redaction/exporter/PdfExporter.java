@@ -65,7 +65,7 @@ public class PdfExporter {
                 // Title header on first page
                 if (p == 0) {
                     write(streamBytes, "/F1 14 Tf\n");
-                    write(streamBytes, "(SAI PII REDACTION SYSTEM - DOCUMENT REPORT) Tj\n");
+                    write(streamBytes, "(SS PII REDACTION SYSTEM - DOCUMENT REPORT) Tj\n");
                     write(streamBytes, "T*\n");
                     write(streamBytes, "/F1 10 Tf\n");
                     write(streamBytes, "(--------------------------------------------------------------------------------) Tj\n");
