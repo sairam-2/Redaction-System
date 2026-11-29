@@ -22,10 +22,12 @@ public class ScanHistory {
      * Add a scan record to history.
      */
     public static void addRecord(ScanRecord record) {
-        history.add(0, record); // Most recent first
-        // Keep only last 100 records
-        while (history.size() > 100) {
-            history.remove(history.size() - 1);
+        synchronized (history) {
+            history.add(0, record); // Most recent first
+            // Keep only last 100 records
+            while (history.size() > 100) {
+                history.remove(history.size() - 1);
+            }
         }
     }
 
@@ -33,7 +35,9 @@ public class ScanHistory {
      * Get all scan history records.
      */
     public static List<ScanRecord> getHistory() {
-        return Collections.unmodifiableList(new ArrayList<>(history));
+        synchronized (history) {
+            return Collections.unmodifiableList(new ArrayList<>(history));
+        }
     }
 
     /**
@@ -41,20 +45,23 @@ public class ScanHistory {
      */
     public static Map<String, Object> getDashboardStats() {
         Map<String, Object> stats = new LinkedHashMap<>();
-        int totalScans = history.size();
+        int totalScans;
         int totalDetected = 0;
         int totalRedacted = 0;
         int formsProtected = 0;
         Map<String, Integer> categoryTotals = new LinkedHashMap<>();
 
-        for (ScanRecord record : history) {
-            totalDetected += record.piiDetected;
-            totalRedacted += record.piiRedacted;
-            if ("form".equals(record.scanType) || "webform".equals(record.scanType)) {
-                formsProtected++;
-            }
-            for (Map.Entry<String, Integer> entry : record.categoryBreakdown.entrySet()) {
-                categoryTotals.merge(entry.getKey(), entry.getValue(), Integer::sum);
+        synchronized (history) {
+            totalScans = history.size();
+            for (ScanRecord record : history) {
+                totalDetected += record.piiDetected;
+                totalRedacted += record.piiRedacted;
+                if ("form".equals(record.scanType) || "webform".equals(record.scanType)) {
+                    formsProtected++;
+                }
+                for (Map.Entry<String, Integer> entry : record.categoryBreakdown.entrySet()) {
+                    categoryTotals.merge(entry.getKey(), entry.getValue(), Integer::sum);
+                }
             }
         }
 

@@ -2,6 +2,7 @@ package com.redaction.detector.validators;
 
 public class LuhnValidator {
     public static boolean isValid(String cardNumber) {
+        if (cardNumber == null) return false;
         String sanitized = cardNumber.replaceAll("[\\s-]", "");
         if (!sanitized.matches("^\\d{13,19}$")) {
             return false;

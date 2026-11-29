@@ -99,7 +99,7 @@ function renderScanCategories() {
     const toggle = document.createElement('div');
     toggle.className = 'cat-toggle active';
     toggle.dataset.catId = cat.id;
-    toggle.innerHTML = `<span class="cat-dot" style="background:${cat.color}"></span>${cat.label}`;
+    toggle.innerHTML = `<span class="cat-dot" style="background:${esc(cat.color)}"></span>${esc(cat.label)}`;
     toggle.onclick = () => {
       toggle.classList.toggle('active');
       if (toggle.classList.contains('active')) {
@@ -119,7 +119,7 @@ function renderSettingsCategories() {
   allCategories.forEach(cat => {
     const toggle = document.createElement('div');
     toggle.className = 'cat-toggle active';
-    toggle.innerHTML = `<span class="cat-dot" style="background:${cat.color}"></span>${cat.label}`;
+    toggle.innerHTML = `<span class="cat-dot" style="background:${esc(cat.color)}"></span>${esc(cat.label)}`;
     container.appendChild(toggle);
   });
 }
@@ -131,7 +131,7 @@ function renderAboutCategories() {
   allCategories.forEach(cat => {
     const el = document.createElement('div');
     el.className = 'about-cat';
-    el.innerHTML = `<span class="cat-dot" style="background:${cat.color}"></span>${cat.label}`;
+    el.innerHTML = `<span class="cat-dot" style="background:${esc(cat.color)}"></span>${esc(cat.label)}`;
     container.appendChild(el);
   });
 }
@@ -178,10 +178,10 @@ function renderCategoryChart(totals) {
     const color = catMeta ? catMeta.color : '#6366f1';
     html += `<div style="margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px">
-        <span style="font-weight:600;color:var(--text-primary)">${cat}</span>
-        <span style="color:var(--text-muted)">${count} (${pct}%)</span>
+        <span style="font-weight:600;color:var(--text-primary)">${esc(cat)}</span>
+        <span style="color:var(--text-muted)">${Number(count)} (${pct}%)</span>
       </div>
-      <div class="risk-bar"><div class="risk-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="risk-bar"><div class="risk-fill" style="width:${pct}%;background:${esc(color)}"></div></div>
     </div>`;
   });
   container.innerHTML = html;
@@ -208,9 +208,9 @@ async function loadRecentActivity() {
       const statusClass = r.status === 'PROTECTED' ? 'badge-green' :
                           r.status === 'CLEAN' ? 'badge-blue' : 'badge-orange';
       html += `<div class="field-result">
-        <span class="field-name">${r.scanId}</span>
-        <span class="field-value">${r.scanType} • ${r.piiDetected} PII found • ${time}</span>
-        <span class="badge ${statusClass} field-badge">${r.status}</span>
+        <span class="field-name">${esc(r.scanId)}</span>
+        <span class="field-value">${esc(r.scanType)} • ${Number(r.piiDetected)} PII found • ${esc(time)}</span>
+        <span class="badge ${statusClass} field-badge">${esc(r.status)}</span>
       </div>`;
     });
     container.innerHTML = html;
@@ -336,8 +336,8 @@ function renderScanResults(data) {
   if (risk && risk.overallRisk && risk.overallRisk !== 'NONE') {
     document.getElementById('scanRiskCard').style.display = 'block';
     let riskHtml = `<div class="report-section">
-      <div class="risk-level ${(risk.overallRisk || '').toLowerCase()}">${risk.overallRisk} RISK</div>
-      <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:6px">${risk.message || ''}</p>
+      <div class="risk-level ${esc((risk.overallRisk || '').toLowerCase())}">${esc(risk.overallRisk)} RISK</div>
+      <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:6px">${esc(risk.message || '')}</p>
     </div>`;
 
     if (risk.recommendations && risk.recommendations.length > 0) {
@@ -359,7 +359,7 @@ function renderScanResults(data) {
       const conf = confidenceLabel(e.confidence);
       const riskLvl = getCategoryRisk(e.category);
       return `<tr>
-        <td><span class="badge" style="background:${getCategoryColor(e.category)}20;color:${getCategoryColor(e.category)}">${e.category}</span></td>
+        <td><span class="badge" style="background:${esc(getCategoryColor(e.category))}20;color:${esc(getCategoryColor(e.category))}">${esc(e.category)}</span></td>
         <td style="font-family:monospace;font-size:0.82rem">${esc(e.text)}</td>
         <td><span class="badge ${conf.class}">${conf.label}</span></td>
         <td><span class="risk-level ${riskLvl.toLowerCase()}">${riskLvl}</span></td>
@@ -389,6 +389,11 @@ async function exportResult(format) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ redactedText: currentScanData.redactedText, targetFormat: format })
     });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      alert(errData.error || 'Export failed.');
+      return;
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -522,10 +527,10 @@ function renderFormResults(data) {
 
   // Report body
   let reportHtml = `<div class="report-section">
-    <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${data.scanId}</span></div>
-    <div class="report-row"><span class="rr-label">PII Detected</span><span class="rr-value">${data.totalPIIDetected}</span></div>
-    <div class="report-row"><span class="rr-label">PII Redacted</span><span class="rr-value">${data.totalPIIRedacted}</span></div>
-    <div class="report-row"><span class="rr-label">Risk Level</span><span class="rr-value risk-level ${(data.overallRiskLevel||'').toLowerCase()}">${data.overallRiskLevel}</span></div>
+    <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${esc(data.scanId)}</span></div>
+    <div class="report-row"><span class="rr-label">PII Detected</span><span class="rr-value">${Number(data.totalPIIDetected)}</span></div>
+    <div class="report-row"><span class="rr-label">PII Redacted</span><span class="rr-value">${Number(data.totalPIIRedacted)}</span></div>
+    <div class="report-row"><span class="rr-label">Risk Level</span><span class="rr-value risk-level ${esc((data.overallRiskLevel||'').toLowerCase())}">${esc(data.overallRiskLevel)}</span></div>
     <div class="report-row"><span class="rr-label">Original PII Stored</span><span class="rr-value">❌ NO</span></div>
     <div class="report-row"><span class="rr-label">Submission Mode</span><span class="rr-value">PROTECTED DATA ONLY</span></div>
   </div>`;
@@ -538,7 +543,7 @@ function renderFormResults(data) {
     reportHtml += `<div class="field-result">
       <span class="field-name">${esc(d.fieldName)}</span>
       <span class="field-value" style="font-family:monospace">${esc(d.redactedValue)}</span>
-      <span class="badge ${badgeClass} field-badge">${badgeText}</span>
+      <span class="badge ${badgeClass} field-badge">${esc(badgeText)}</span>
     </div>`;
   });
 
@@ -648,6 +653,8 @@ async function protectWebForm() {
 
     if (data.success && data.data) {
       renderWebFormResult(data.data);
+    } else {
+      alert(data.error || 'Web form protection failed.');
     }
   } catch (err) {
     alert('Error connecting to server.');
@@ -662,10 +669,10 @@ function renderWebFormResult(data) {
   badge.textContent = data.protectionStatus === 'SAFE_TO_SUBMIT' ? 'SAFE' : 'PII DETECTED';
 
   let html = `<div class="report-section">
-    <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${data.scanId}</span></div>
-    <div class="report-row"><span class="rr-label">PII Detected</span><span class="rr-value">${data.totalPIIDetected}</span></div>
-    <div class="report-row"><span class="rr-label">PII Redacted</span><span class="rr-value">${data.totalPIIRedacted}</span></div>
-    <div class="report-row"><span class="rr-label">Risk Level</span><span class="rr-value risk-level ${(data.overallRiskLevel||'').toLowerCase()}">${data.overallRiskLevel}</span></div>
+    <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${esc(data.scanId)}</span></div>
+    <div class="report-row"><span class="rr-label">PII Detected</span><span class="rr-value">${Number(data.totalPIIDetected)}</span></div>
+    <div class="report-row"><span class="rr-label">PII Redacted</span><span class="rr-value">${Number(data.totalPIIRedacted)}</span></div>
+    <div class="report-row"><span class="rr-label">Risk Level</span><span class="rr-value risk-level ${esc((data.overallRiskLevel||'').toLowerCase())}">${esc(data.overallRiskLevel)}</span></div>
   </div>`;
 
   html += '<h4 style="font-size:0.9rem;font-weight:600;margin:16px 0 10px">Protected Data (Submitted)</h4>';
@@ -704,13 +711,13 @@ async function refreshHistory() {
       const riskClass = r.riskLevel === 'HIGH' ? 'badge-red' :
                         r.riskLevel === 'MEDIUM' ? 'badge-orange' : 'badge-green';
       return `<tr>
-        <td style="font-weight:600">${r.scanId}</td>
-        <td>${r.scanType}</td>
-        <td>${r.piiDetected}</td>
-        <td>${r.piiRedacted}</td>
-        <td><span class="badge ${riskClass}">${r.riskLevel}</span></td>
-        <td><span class="badge ${statusClass}">${r.status}</span></td>
-        <td>${r.processingTimeMs}ms</td>
+        <td style="font-weight:600">${esc(r.scanId)}</td>
+        <td>${esc(r.scanType)}</td>
+        <td>${Number(r.piiDetected)}</td>
+        <td>${Number(r.piiRedacted)}</td>
+        <td><span class="badge ${riskClass}">${esc(r.riskLevel)}</span></td>
+        <td><span class="badge ${statusClass}">${esc(r.status)}</span></td>
+        <td>${Number(r.processingTimeMs)}ms</td>
       </tr>`;
     }).join('');
   } catch (err) {
@@ -745,22 +752,26 @@ async function generateReport() {
       body: JSON.stringify({ text, config: { categories: activeCategories, maskStyle: 'FULL_MASK' } })
     });
     const report = await res.json();
+    if (!res.ok) {
+      alert(report.error || 'Report generation failed.');
+      return;
+    }
 
     document.getElementById('reportResultCard').style.display = 'block';
 
     let html = `<div class="report-section">
       <h4>PII SECURITY REPORT</h4>
-      <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${report.scanId}</span></div>
-      <div class="report-row"><span class="rr-label">Status</span><span class="rr-value"><span class="badge ${report.status === 'PROTECTED' ? 'badge-green' : report.status === 'CLEAN' ? 'badge-blue' : 'badge-orange'}">${report.status}</span></span></div>
-      <div class="report-row"><span class="rr-label">Overall Risk</span><span class="rr-value risk-level ${(report.overallRisk||'').toLowerCase()}">${report.overallRisk}</span></div>
-      <div class="report-row"><span class="rr-label">Processing Time</span><span class="rr-value">${report.processingTimeMs}ms</span></div>
+      <div class="report-row"><span class="rr-label">Scan ID</span><span class="rr-value">${esc(report.scanId)}</span></div>
+      <div class="report-row"><span class="rr-label">Status</span><span class="rr-value"><span class="badge ${report.status === 'PROTECTED' ? 'badge-green' : report.status === 'CLEAN' ? 'badge-blue' : 'badge-orange'}">${esc(report.status)}</span></span></div>
+      <div class="report-row"><span class="rr-label">Overall Risk</span><span class="rr-value risk-level ${esc((report.overallRisk||'').toLowerCase())}">${esc(report.overallRisk)}</span></div>
+      <div class="report-row"><span class="rr-label">Processing Time</span><span class="rr-value">${Number(report.processingTimeMs)}ms</span></div>
     </div>`;
 
     html += '<div class="report-section"><h4>Detected PII Categories</h4>';
     const breakdown = report.categoryBreakdown || {};
     if (Object.keys(breakdown).length > 0) {
       for (const [cat, count] of Object.entries(breakdown)) {
-        html += `<div class="report-row"><span class="rr-label">${cat}</span><span class="rr-value">${count} item(s)</span></div>`;
+        html += `<div class="report-row"><span class="rr-label">${esc(cat)}</span><span class="rr-value">${Number(count)} item(s)</span></div>`;
       }
     } else {
       html += '<p style="font-size:0.85rem;color:var(--text-muted)">No PII detected.</p>';
@@ -768,11 +779,11 @@ async function generateReport() {
     html += '</div>';
 
     html += `<div class="report-section"><h4>Protection Summary</h4>
-      <div class="report-row"><span class="rr-label">Total Detected</span><span class="rr-value">${report.totalDetected}</span></div>
-      <div class="report-row"><span class="rr-label">Total Redacted</span><span class="rr-value">${report.totalRedacted}</span></div>
+      <div class="report-row"><span class="rr-label">Total Detected</span><span class="rr-value">${Number(report.totalDetected)}</span></div>
+      <div class="report-row"><span class="rr-label">Total Redacted</span><span class="rr-value">${Number(report.totalRedacted)}</span></div>
       <div class="report-row"><span class="rr-label">Protection Rate</span><span class="rr-value">${report.totalDetected > 0 ? Math.round((report.totalRedacted / report.totalDetected) * 100) : 100}%</span></div>
       <div class="report-row"><span class="rr-label">Original PII Stored</span><span class="rr-value">❌ NOT STORED</span></div>
-      <div class="report-row"><span class="rr-label">Submission Mode</span><span class="rr-value">${report.submissionMode}</span></div>
+      <div class="report-row"><span class="rr-label">Submission Mode</span><span class="rr-value">${esc(report.submissionMode)}</span></div>
     </div>`;
 
     document.getElementById('reportResultBody').innerHTML = html;
@@ -784,8 +795,8 @@ async function generateReport() {
 
 // ═══════════════════ UTILITY FUNCTIONS ═══════════════════
 function esc(str) {
-  if (!str) return '';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  if (str === null || str === undefined) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function setText(id, text) {

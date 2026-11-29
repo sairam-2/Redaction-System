@@ -1,0 +1,45 @@
+services:
+  pii-redaction:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pii-redaction-system
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "${PORT:-8080}"
+      APP_ENV: "${APP_ENV:-production}"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-}"
+      MAX_TEXT_BODY_BYTES: "${MAX_TEXT_BODY_BYTES:-1048576}"
+      MAX_UPLOAD_BYTES: "${MAX_UPLOAD_BYTES:-5242880}"
+      MAX_EXPORT_BYTES: "${MAX_EXPORT_BYTES:-2097152}"
+      MAX_DOCX_UNCOMPRESSED_BYTES: "${MAX_DOCX_UNCOMPRESSED_BYTES:-10485760}"
+      MAX_DOCX_ENTRIES: "${MAX_DOCX_ENTRIES:-500}"
+      RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-120}"
+      REQUEST_TIMEOUT_SECONDS: "${REQUEST_TIMEOUT_SECONDS:-30}"
+      MAX_CONCURRENT_REQUESTS: "${MAX_CONCURRENT_REQUESTS:-64}"
+      SHUTDOWN_DELAY_SECONDS: "${SHUTDOWN_DELAY_SECONDS:-5}"
+      TRUST_PROXY_HEADERS: "${TRUST_PROXY_HEADERS:-true}"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+        reservations:
+          cpus: "0.25"
+          memory: 128M
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:$${PORT:-8080}/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

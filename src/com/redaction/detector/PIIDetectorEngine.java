@@ -3,12 +3,15 @@ package com.redaction.detector;
 import com.redaction.detector.rules.*;
 import com.redaction.model.PIIEntity;
 import com.redaction.model.RedactionConfig;
+import com.redaction.util.PrivacyLogger;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class PIIDetectorEngine {
+    private static final int MAX_CUSTOM_PATTERNS = 10;
+    private static final int MAX_CUSTOM_PATTERN_LENGTH = 200;
     private static final Map<String, PIIRule> RULE_REGISTRY = new LinkedHashMap<>();
 
     static {
@@ -34,25 +37,35 @@ public class PIIDetectorEngine {
     }
 
     public static List<PIIEntity> detect(String text, RedactionConfig config) {
+        if (text == null || text.isEmpty()) {
+            return new ArrayList<>();
+        }
+        RedactionConfig effectiveConfig = config != null ? config : new RedactionConfig();
         List<PIIEntity> rawEntities = new ArrayList<>();
 
         // 1. Run enabled category rules
-        for (String category : config.getCategories()) {
+        List<String> categories = effectiveConfig.getCategories() != null
+            ? effectiveConfig.getCategories()
+            : Collections.emptyList();
+        for (String category : categories) {
             PIIRule rule = RULE_REGISTRY.get(category);
             if (rule != null) {
                 try {
                     rawEntities.addAll(rule.detect(text));
                 } catch (Exception e) {
-                    System.err.println("Error running rule for " + category + ": " + e.getMessage());
+                    PrivacyLogger.logWarning("PIIDetectorEngine", "RULE_EXECUTION_ERROR_" + category);
                 }
             }
         }
 
         // 2. Custom Keywords
-        if (config.getCustomKeywords() != null) {
-            for (String kw : config.getCustomKeywords()) {
+        if (effectiveConfig.getCustomKeywords() != null) {
+            int kwCount = 0;
+            for (String kw : effectiveConfig.getCustomKeywords()) {
+                if (kw == null) continue;
                 String trimmed = kw.trim();
-                if (trimmed.isEmpty()) continue;
+                if (trimmed.isEmpty() || trimmed.length() > MAX_CUSTOM_PATTERN_LENGTH) continue;
+                if (++kwCount > 50) break;
                 Pattern pattern = Pattern.compile("\\b" + Pattern.quote(trimmed) + "\\b", Pattern.CASE_INSENSITIVE);
                 Matcher matcher = pattern.matcher(text);
                 while (matcher.find()) {
@@ -63,21 +76,29 @@ public class PIIDetectorEngine {
                         matcher.start(),
                         matcher.end(),
                         1.0,
-                        "Custom Keyword Match: \"" + trimmed + "\""
+                        "Custom Keyword Match"
                     ));
                 }
             }
         }
 
         // 3. Custom Regex Patterns
-        if (config.getCustomRegexPatterns() != null) {
-            for (String pat : config.getCustomRegexPatterns()) {
+        if (effectiveConfig.getCustomRegexPatterns() != null) {
+            int regexCount = 0;
+            for (String pat : effectiveConfig.getCustomRegexPatterns()) {
+                if (pat == null) continue;
                 String trimmed = pat.trim();
-                if (trimmed.isEmpty()) continue;
+                if (trimmed.isEmpty() || trimmed.length() > MAX_CUSTOM_PATTERN_LENGTH) continue;
+                if (++regexCount > MAX_CUSTOM_PATTERNS) break;
                 try {
                     Pattern pattern = Pattern.compile(trimmed, Pattern.CASE_INSENSITIVE);
                     Matcher matcher = pattern.matcher(text);
                     while (matcher.find()) {
+                        if (matcher.start() == matcher.end()) {
+                            // Guard against zero-length matches causing excessive entities
+                            if (matcher.end() >= text.length()) break;
+                            continue;
+                        }
                         rawEntities.add(new PIIEntity(
                             "custom-regex-" + matcher.start(),
                             "CUSTOM",
@@ -85,20 +106,22 @@ public class PIIDetectorEngine {
                             matcher.start(),
                             matcher.end(),
                             0.95,
-                            "Custom Regex Match: \"" + trimmed + "\""
+                            "Custom Regex Match"
                         ));
                     }
                 } catch (Exception e) {
-                    System.err.println("Invalid custom regex pattern: " + trimmed);
+                    PrivacyLogger.logWarning("PIIDetectorEngine", "INVALID_CUSTOM_REGEX");
                 }
             }
         }
 
         // 4. Filter Whitelisted terms
-        if (config.getWhitelistTerms() != null && !config.getWhitelistTerms().isEmpty()) {
+        if (effectiveConfig.getWhitelistTerms() != null && !effectiveConfig.getWhitelistTerms().isEmpty()) {
             Set<String> whitelist = new HashSet<>();
-            for (String t : config.getWhitelistTerms()) {
-                whitelist.add(t.trim().toLowerCase());
+            for (String t : effectiveConfig.getWhitelistTerms()) {
+                if (t != null && !t.trim().isEmpty()) {
+                    whitelist.add(t.trim().toLowerCase());
+                }
             }
             rawEntities.removeIf(e -> whitelist.contains(e.getText().trim().toLowerCase()));
         }

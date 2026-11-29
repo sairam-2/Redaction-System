@@ -1,5 +1,7 @@
 package com.redaction.exporter;
 
+import com.redaction.util.PrivacyLogger;
+
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -125,8 +127,8 @@ public class PdfExporter {
 
             return out.toByteArray();
         } catch (Exception e) {
-            System.err.println("Error generating PDF document: " + e.getMessage());
-            return text.getBytes(StandardCharsets.UTF_8);
+            PrivacyLogger.logWarning("PdfExporter", "PDF_GENERATION_FAILED");
+            throw new IllegalStateException("Failed to generate PDF document.");
         }
     }
 

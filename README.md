@@ -1,96 +1,119 @@
 # 🛡️ Personal Information Redaction System (Java 21)
 
-A high-performance, privacy-first web application built with **Java 21 LTS** designed to automatically detect, highlight, and redact Personally Identifiable Information (PII) from user text and document uploads.
+A production-hardened, privacy-first web application built with **Java 21 LTS** to detect, analyze, highlight, and redact Personally Identifiable Information (PII) from text, structured forms, and uploaded documents (`.txt`, `.pdf`, `.docx`, `.csv`, `.json`).
 
 ---
 
-## 🌟 Key Features
+## Architecture Overview
 
-- **10+ PII Categories Supported**:
-  - 👤 **Person Names**: Honorific titles (`Dr.`, `Mr.`, `Ms.`) and contextual fields (`Name:`, `Patient:`, `Client:`).
-  - 📞 **Phone Numbers**: E.164 and international/US format matchers.
-  - ✉️ **Email Addresses**: Standard RFC 5322 regex.
-  - 🏠 **Physical Addresses**: Street, Avenue, Boulevard, Suite/Apt, and ZIP code pattern matchers.
-  - 🪪 **Social Security Numbers (SSN)**: Regex + SSN range validation (excluding invalid `000-XX-XXXX` and `666-XX-XXXX` ranges).
-  - 🏦 **Bank Account & IBAN**: IBAN Modulo-97 checksum validator + contextual account number extraction.
-  - 💳 **Credit / Debit Cards**: 13–19 digit patterns validated via the **Luhn Algorithm (Mod 10)**.
-  - 🎂 **Dates of Birth**: Explicit DOB contexts (`DOB:`, `Born:`, `Birthdate:`) and standard ISO date formats.
-  - 🌐 **IP Addresses**: Validated IPv4 octet bounds (0–255) & IPv6 format verification.
-  - 🛂 **Government ID / Passport**: Passport & Driver License pattern matchers.
-  - ⚙️ **Custom Keywords & Regex**: User-defined sensitive terms and custom regex patterns.
+```text
+Client Browser / API Caller
+        │  HTTPS (TLS terminated at Render / Vercel / Nginx)
+        ▼
+Java 21 HttpServer (Virtual Threads + Rate Limiter + Security Headers + Bounded Body Reader)
+        ├── GET  /                     -> StaticFileHandler (Filesystem + JAR Classpath)
+        ├── GET  /health               -> Health & uptime check
+        ├── GET  /api/config/categories-> Supported PII category metadata
+        ├── POST /api/redact/text      -> Strict JSON -> PIIDetectorEngine -> RedactionService -> RiskAnalyzer
+        ├── POST /api/redact/file      -> Multipart -> DocumentParser (Magic bytes + Zip-bomb guard) -> RedactionService
+        ├── POST /api/redact/export    -> Generates redacted .txt / .json / .pdf in memory
+        └── POST /api/{form,webform,risk,report}/* -> Form protection & security reports
+```
 
-- **Masking & Customization Options**:
-  - `[REDACTED]` (Default placeholder)
-  - `[CATEGORY]` (e.g. `[NAME]`, `[PHONE]`, `[EMAIL]`, `[SSN]`)
-  - `████████` (Character blackout blocks)
-  - Partial Masking (e.g. `J*** D**`, `a***@e****.com`, `***-**-8765`)
-
-- **Interactive Glassmorphic Dark UI**:
-  - **Visual Entity Highlighter**: Color-coded badges with hover metadata and click-to-toggle override (keep/redact).
-  - **Side-by-Side Diff Viewer**: Compare original text and redacted output side-by-side.
-  - **Document Upload Dropzone**: Supports `.txt`, `.pdf`, `.docx`, `.csv`, `.json`.
-  - **Multi-format Exporters**: Download redacted files as `.txt`, `.json`, or `.pdf`.
+- **Zero external runtime dependencies** (pure JDK 21 HTTP server, regex/validator engine, ZIP/Deflate parsing, PDF 1.4 writer, and RFC 8259 JSON parser).
+- **JUnit 5** (`test` scope) for automated unit and HTTP integration testing.
+- **In-memory ephemeral processing**: no database or disk storage of user documents or raw PII.
 
 ---
 
-## 🔒 Security & Privacy Architecture
+## Local Development Setup
 
-1. **Zero Persistent Storage**: Files and text payloads are processed ephemerally in volatile RAM and purged immediately after request execution.
-2. **Sanitized Server Logs**: Zero raw text or detected PII values are printed to server logs.
-3. **XSS Prevention**: HTML escaping on all client-side highlight renderings.
+### Prerequisites
+- **Java 21 JDK** (`java -version`)
+- **Apache Maven 3.8+** (`mvn -version`)
 
----
+### Build, Test & Run with Maven
+```bash
+# Compile, run unit + integration tests, and build target/pii-redaction-system-1.0.0.jar
+mvn clean test package
 
-## 🚀 Getting Started & Running
+# Start the web server (default port 8080)
+java -jar target/pii-redaction-system-1.0.0.jar
+```
 
-### Requirements
-- **Java 21 JDK** or newer installed.
+### Legacy Manual / Windows Script Execution
+```powershell
+# Interactive console mode
+java -cp bin com.redaction.ConsoleMain
 
-### Quick Start
-
-Run the automated build and launch script on Windows:
-
-```cmd
+# Or Windows build & launch script
 build.bat
 ```
 
-Or manually compile and run using PowerShell / Command Prompt:
-
-```powershell
-# 1. Compile Java source files
-if (-not (Test-Path bin)) { New-Item -ItemType Directory -Path bin }
-javac -d bin -sourcepath src (Get-ChildItem -Path src -Filter *.java -Recurse | Select-Object -ExpandProperty FullName)
-
-# 2. Run Unit Tests
-javac -d bin -cp bin tests/com/redaction/PIIDetectorTest.java
-java -cp bin com.redaction.PIIDetectorTest
-
-# 3. Launch Web Server
-java -cp bin com.redaction.Main
-```
-
-Access the application in your browser at:  
-👉 **`http://localhost:8080`**
+Access the UI at `http://localhost:8080` and health check at `http://localhost:8080/health`.
 
 ---
 
-## 🔌 API Endpoints
+## Docker Instructions
+
+```bash
+# Build minimal multi-stage non-root image
+docker build -t pii-redaction-system:1.0.0 .
+
+# Run with hardened security flags (read-only rootfs, dropped capabilities, memory cap)
+docker compose up --build -d
+```
+
+---
+
+## Deployment
+
+- **Vercel Container Runtime:** See [vercel/DEPLOY_VERCEL.md](vercel/DEPLOY_VERCEL.md) (`vercel.json` and `Dockerfile` are ready at the repository root).
+- **Render / Railway / Fly.io / VPS + Nginx:** See [DEPLOYMENT.md](DEPLOYMENT.md) (`render.yaml` and Nginx TLS config included).
+- **CI/CD:** [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) runs `mvn clean verify`, JAR startup verification, Docker build, Trivy vulnerability scanning, and automated production deployment.
+
+---
+
+## Environment Variables
+
+Copy [.env.example](.env.example) for configuration options:
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `HOST` | `0.0.0.0` | Bind address |
+| `PORT` | `8080` | Listening HTTP port |
+| `APP_ENV` | `production` | Environment mode (`production` enables HSTS) |
+| `ALLOWED_ORIGINS` | *(empty)* | Comma-separated CORS origins (empty = same-origin only) |
+| `MAX_TEXT_BODY_BYTES` | `1048576` | Max JSON request size (1 MB) |
+| `MAX_UPLOAD_BYTES` | `5242880` | Max file upload size (5 MB; use `4194304` on Vercel) |
+| `MAX_EXPORT_BYTES` | `2097152` | Max export payload size (2 MB) |
+| `MAX_DOCX_UNCOMPRESSED_BYTES` | `10485760` | Zip-bomb decompression limit (10 MB) |
+| `RATE_LIMIT_PER_MINUTE` | `120` | Per-IP API request limit per minute |
+| `REQUEST_TIMEOUT_SECONDS` | `30` | HTTP request/response timeout |
+
+---
+
+## API Endpoints
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/` | Serves main Glassmorphic Dark Web UI |
+| `GET` | `/` | Serves the web application UI |
+| `GET` | `/health` | Health check (`200 OK` / `503` during shutdown) |
 | `GET` | `/api/config/categories` | Returns supported PII category metadata |
-| `POST` | `/api/redact/text` | Processes raw text PII detection and redaction |
-| `POST` | `/api/redact/file` | Processes document text redaction |
-| `POST` | `/api/redact/export` | Generates downloadable redacted `.txt`, `.json`, or `.pdf` files |
-| `GET` | `/health` | Server health check endpoint |
+| `POST` | `/api/redact/text` | Detects and redacts PII in JSON `{ "text": "...", "config": {...} }` |
+| `POST` | `/api/redact/file` | Extracts and redacts `.txt`, `.pdf`, `.docx`, `.csv`, `.json` (`multipart/form-data`) |
+| `POST` | `/api/redact/export` | Exports redacted text as `.txt`, `.json`, or `.pdf` |
+| `POST` | `/api/form/protect` | Scans and protects structured form fields |
+| `POST` | `/api/form/submit` | Accepts pre-redacted form fields only |
+| `POST` | `/api/webform/protect` | Web form protection endpoint |
+| `POST` | `/api/risk/analyze` | Analyzes risk score and recommendations |
+| `POST` | `/api/report/generate` | Generates a sanitized security report |
+| `GET` | `/api/dashboard/stats` | Returns aggregate non-PII scan statistics |
+| `GET` | `/api/scan/history` | Returns recent non-PII scan metadata |
 
 ---
 
-## 🧪 Unit Test Suite
+## Security & Rollback
 
-Run the unit test suite to verify detection logic and Luhn/SSN/IP validation:
-
-```powershell
-java -cp bin com.redaction.PIIDetectorTest
-```
+- Security architecture and honest JVM/OS privacy boundaries: [SECURITY.md](SECURITY.md)
+- Troubleshooting and rollback instructions: [DEPLOYMENT.md](DEPLOYMENT.md)

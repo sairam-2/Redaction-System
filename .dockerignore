@@ -1,6 +1,15 @@
 bin/
+target/
 .git/
+.github/
 tests/
+vercel/
 .vscode/
 .idea/
+.env
+.env.*
+!.env.example
 *.bat
+*.exe
+*.log
+*.md

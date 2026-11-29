@@ -4,6 +4,7 @@ import java.math.BigInteger;
 
 public class IBANValidator {
     public static boolean isValid(String iban) {
+        if (iban == null) return false;
         String sanitized = iban.replaceAll("[\\s-]", "").toUpperCase();
         if (!sanitized.matches("^[A-Z]{2}\\d{2}[A-Z0-9]{11,30}$")) {
             return false;

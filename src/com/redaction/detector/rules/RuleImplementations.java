@@ -297,7 +297,7 @@ public class RuleImplementations {
     public static class NameRule implements PIIRule {
         private static final Pattern PREFIX_PATTERN = Pattern.compile("\\b(?:Mr\\.|Mrs\\.|Ms\\.|Dr\\.|Prof\\.|Sir|Madam)\\s+([A-Za-z]+(?:\\s+[A-Za-z]+){0,2})\\b", Pattern.CASE_INSENSITIVE);
         private static final Pattern CONTEXT_PATTERN = Pattern.compile("\\b(?:Name|Patient|Employee|Client|Customer|User|Contact|Author|Sender|Recipient)[\\s:]+([A-Za-z]+(?:\\s+[A-Za-z]+){0,2})\\b", Pattern.CASE_INSENSITIVE);
-        private static final Pattern SINGLE_NAME_PATTERN = Pattern.compile("\\b[A-Za-z]{3,20}\\b");
+        private static final Pattern FULL_NAME_PATTERN = Pattern.compile("\\b[A-Z][a-z]{1,18}\\s+[A-Z][a-z]{1,18}(?:\\s+[A-Z][a-z]{1,18})?\\b");
 
         @Override public String getCategory() { return "NAME"; }
         @Override public List<PIIEntity> detect(String text) {
@@ -323,11 +323,19 @@ public class RuleImplementations {
                 }
             }
 
-            // Standalone name token matching if word is un-prefixed non-common name
-            Matcher sMatcher = SINGLE_NAME_PATTERN.matcher(text);
+            // Standalone capitalized full name matching (e.g. "Arun Kumar", "Jane Doe")
+            Matcher sMatcher = FULL_NAME_PATTERN.matcher(text);
             while (sMatcher.find()) {
-                String word = sMatcher.group();
-                if (!COMMON_ENGLISH_WORDS.contains(word.toUpperCase())) {
+                String phrase = sMatcher.group();
+                String[] words = phrase.split("\\s+");
+                boolean hasCommon = false;
+                for (String w : words) {
+                    if (COMMON_ENGLISH_WORDS.contains(w.toUpperCase())) {
+                        hasCommon = true;
+                        break;
+                    }
+                }
+                if (!hasCommon) {
                     boolean alreadyAdded = false;
                     for (PIIEntity existing : entities) {
                         if (sMatcher.start() >= existing.getStart() && sMatcher.end() <= existing.getEnd()) {
@@ -336,7 +344,7 @@ public class RuleImplementations {
                         }
                     }
                     if (!alreadyAdded) {
-                        entities.add(new PIIEntity("name-standalone-" + sMatcher.start(), "NAME", word, sMatcher.start(), sMatcher.end(), 0.85, "Detected Name Identity"));
+                        entities.add(new PIIEntity("name-standalone-" + sMatcher.start(), "NAME", phrase, sMatcher.start(), sMatcher.end(), 0.85, "Detected Full Name"));
                     }
                 }
             }

@@ -1,21 +1,32 @@
-# Use an official Java 21 runtime as a parent image
-FROM eclipse-temurin:21-jdk-alpine
+# Stage 1: Reproducible Maven Build (Java 21)
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
+WORKDIR /build
 
-# Set the working directory in the container
-WORKDIR /app
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
 
-# Copy the source code and static files into the container
 COPY src/ ./src/
 COPY static/ ./static/
+RUN mvn -B -q -DskipTests package
 
-# Create bin directory
-RUN mkdir -p bin
+# Stage 2: Minimal Non-Root Java 21 Runtime
+FROM eclipse-temurin:21-jre-alpine AS runtime
 
-# Compile all Java files in the src directory and output to bin
-RUN find src -name "*.java" > sources.txt && javac -d bin @sources.txt
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-# The application runs on port 8080 by default, but the PORT env var overrides it
+WORKDIR /app
+COPY --from=builder --chown=appuser:appgroup /build/target/pii-redaction-system-1.0.0.jar /app/app.jar
+
+USER appuser
+
+ENV HOST=0.0.0.0 \
+    PORT=8080 \
+    APP_ENV=production
+
 EXPOSE 8080
 
-# Command to run the application
-CMD ["java", "-cp", "bin", "com.redaction.Main"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:${PORT}/health || exit 1
+
+# Exec form ensures PID 1 receives SIGTERM directly for graceful shutdown
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-XX:+UseG1GC", "-XX:+ExitOnOutOfMemoryError", "-Djava.security.egd=file:/dev/urandom", "-jar", "/app/app.jar"]

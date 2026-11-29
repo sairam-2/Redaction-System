@@ -80,11 +80,13 @@ public class PIIDetectorTest {
             String sample = "User john.doe@corp.org from 192.168.1.1 logged in.";
             config.setMaskStyle("CATEGORY");
             RedactionResult result = RedactionService.process(sample, config);
-            if (result.getRedactedText().contains("[EMAIL]") && result.getRedactedText().contains("[IP_ADDRESS]")) {
+            if (result.getRedactedText().contains("[EMAIL REDACTED]") &&
+                result.getRedactedText().contains("[IP_ADDRESS REDACTED]") &&
+                result.getRedactedText().contains("logged in.")) {
                 System.out.println("✅ TEST 4 PASSED: Category mask transformation applied.");
                 passed++;
             } else {
-                System.err.println("❌ TEST 4 FAILED: Redacted text missing category masks: " + result.getRedactedText());
+                System.err.println("❌ TEST 4 FAILED: Redacted text unexpected: " + result.getRedactedText());
                 failed++;
             }
         } catch (Exception e) {

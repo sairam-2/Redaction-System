@@ -1,0 +1,30 @@
+# Vercel Container Runtime Dockerfile (Java 21)
+# Copy this to the repository root as `Dockerfile.vercel` if needed,
+# or deploy directly from the repository root which already includes `Dockerfile` and `vercel.json`.
+
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
+WORKDIR /build
+
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
+
+COPY src/ ./src/
+COPY static/ ./static/
+RUN mvn -B -q -DskipTests package
+
+FROM eclipse-temurin:21-jre-alpine AS runtime
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
+WORKDIR /app
+COPY --from=builder --chown=appuser:appgroup /build/target/pii-redaction-system-1.0.0.jar /app/app.jar
+
+USER appuser
+
+ENV HOST=0.0.0.0 \
+    PORT=8080 \
+    APP_ENV=production \
+    MAX_UPLOAD_BYTES=4194304
+
+EXPOSE 8080
+
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "-XX:+UseG1GC", "-Djava.security.egd=file:/dev/urandom", "-jar", "/app/app.jar"]

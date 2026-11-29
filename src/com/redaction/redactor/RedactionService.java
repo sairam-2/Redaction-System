@@ -1,3 +1,4 @@
+
 package com.redaction.redactor;
 
 import com.redaction.detector.PIIDetectorEngine;
@@ -10,12 +11,12 @@ import java.util.*;
 
 public class RedactionService {
 
-    private static int tokenCounter = 0;
-
     public static RedactionResult process(String text, RedactionConfig config) {
         long startTime = System.currentTimeMillis();
+        String safeText = text != null ? text : "";
+        RedactionConfig safeConfig = config != null ? config : new RedactionConfig();
 
-        List<PIIEntity> detected = PIIDetectorEngine.detect(text, config);
+        List<PIIEntity> detected = PIIDetectorEngine.detect(safeText, safeConfig);
 
         List<PIIEntity> activeEntities = new ArrayList<>();
         for (PIIEntity e : detected) {
@@ -26,13 +27,14 @@ public class RedactionService {
 
         StringBuilder redacted = new StringBuilder();
         int lastIdx = 0;
+        int[] tokenSeq = {0};
         Map<String, Object> stats = new HashMap<>();
         Map<String, Integer> categoryBreakdown = new HashMap<>();
 
         for (PIIEntity entity : activeEntities) {
-            redacted.append(text, lastIdx, entity.getStart());
+            redacted.append(safeText, lastIdx, entity.getStart());
 
-            String mask = getMask(entity, config);
+            String mask = getMask(entity, safeConfig, tokenSeq);
             redacted.append(mask);
 
             lastIdx = entity.getEnd();
@@ -41,7 +43,7 @@ public class RedactionService {
             categoryBreakdown.put(cat, categoryBreakdown.getOrDefault(cat, 0) + 1);
         }
 
-        redacted.append(text.substring(lastIdx));
+        redacted.append(safeText.substring(lastIdx));
 
         long durationMs = System.currentTimeMillis() - startTime;
 
@@ -50,7 +52,7 @@ public class RedactionService {
         stats.put("processingTimeMs", durationMs);
         stats.put("categoryBreakdown", categoryBreakdown);
 
-        return new RedactionResult(text, redacted.toString(), detected, stats);
+        return new RedactionResult(safeText, redacted.toString(), detected, stats);
     }
 
     /**
@@ -86,14 +88,14 @@ public class RedactionService {
         return result;
     }
 
-    private static String getMask(PIIEntity entity, RedactionConfig config) {
+    private static String getMask(PIIEntity entity, RedactionConfig config, int[] tokenSeq) {
         String maskStyle = config.getMaskStyle();
         if (maskStyle == null) maskStyle = "FULL_MASK";
 
         return switch (maskStyle.toUpperCase()) {
             case "PARTIAL_MASK", "PARTIAL", "STARS" -> getPartialMask(entity.getText(), entity.getCategory());
             case "CATEGORY_MASK", "CATEGORY" -> "[" + entity.getCategory() + " REDACTED]";
-            case "TOKEN" -> getTokenReplacement();
+            case "TOKEN" -> getTokenReplacement(tokenSeq);
             case "CUSTOM" -> getCustomMask(entity.getText(), config.getCustomMaskChar());
             case "BLACKOUT" -> "█".repeat(Math.max(4, entity.getText().length()));
             case "REDACTED" -> "[REDACTED]";
@@ -138,11 +140,11 @@ public class RedactionService {
     }
 
     /**
-     * Token replacement: Replace with sequential token.
+     * Token replacement: Replace with sequential per-request token.
      */
-    private static synchronized String getTokenReplacement() {
-        tokenCounter++;
-        return String.format("[PII_%03d]", tokenCounter);
+    private static String getTokenReplacement(int[] tokenSeq) {
+        tokenSeq[0]++;
+        return String.format("[PII_%03d]", tokenSeq[0]);
     }
 
     /**
@@ -155,10 +157,10 @@ public class RedactionService {
     }
 
     /**
-     * Reset token counter (useful between sessions).
+     * Retained for backward compatibility; tokens are now scoped per request.
      */
-    public static synchronized void resetTokenCounter() {
-        tokenCounter = 0;
+    public static void resetTokenCounter() {
+        // No-op: tokens are scoped per RedactionService.process invocation
     }
 
     private static boolean isNumericCategory(String category) {

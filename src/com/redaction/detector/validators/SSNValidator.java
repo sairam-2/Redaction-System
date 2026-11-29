@@ -2,6 +2,7 @@ package com.redaction.detector.validators;
 
 public class SSNValidator {
     public static boolean isValid(String ssn) {
+        if (ssn == null) return false;
         String digits = ssn.replaceAll("\\D", "");
         if (digits.length() != 9) return false;
 
